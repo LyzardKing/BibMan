@@ -51,6 +51,15 @@
             android:authorities="${applicationId}.dropboxprovider"
             android:exported="false"
             android:grantUriPermissions="true" />
+        <activity
+            android:name=".share.ShareReceiverActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
     </application>
 
 </manifest>

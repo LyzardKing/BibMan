@@ -77,6 +77,26 @@ class MainActivity : ComponentActivity() {
             DropboxHelper.initFromSavedCredential(this)
         }
         resumeCounter++
+        // Refresh cached bibliography on app resume/start
+        lifecycleScope.launch {
+            try {
+                val currentLibrary = SettingsHelper.getCurrentLibrary(this@MainActivity)
+                val path = currentLibrary?.dropboxPath
+                val libId = currentLibrary?.id ?: "default"
+                if (path != null) {
+                    // Only attempt refresh when online to avoid spurious failures
+                    if (com.example.bibman.utils.NetworkUtils.isOnline(this@MainActivity)) {
+                        try {
+                            DatabaseHelper.reDownloadDatabase(this@MainActivity, path, currentLibrary?.sharedLinkUrl, libraryId = libId)
+                            // No UI update here; the LaunchedEffect in MainScreen will load from cache
+                        } catch (e: Exception) {
+                            // Log but don't crash on resume
+                            Log.w("MainActivity", "Could not refresh bibliography on resume: ${e.message}")
+                        }
+                    }
+                }
+            } catch (_: Exception) { }
+        }
     }
 
     private fun loginToDropbox() {

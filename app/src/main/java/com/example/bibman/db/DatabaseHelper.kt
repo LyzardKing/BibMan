@@ -90,6 +90,112 @@ object DatabaseHelper {
 
     fun parseBibtexString(bib: String): List<BibEntry> = parseBibtex(bib)
 
+    suspend fun appendBibtex(
+        context: Context,
+        bib: String,
+        libraryId: String = "default",
+        remoteLibraryPath: String? = null,
+        sharedLinkUrl: String? = null
+    ) {
+        val localFile = File(context.filesDir, "${FILE_PREFIX}${libraryId}.bib")
+        try {
+            // If local file is missing or empty and a remote path is provided, try to download the remote file first
+            if ((!localFile.exists() || localFile.length() == 0L) && !remoteLibraryPath.isNullOrBlank()) {
+                try {
+                    val remotePath = if (remoteLibraryPath.trim().endsWith(".bib", ignoreCase = true)) {
+                        remoteLibraryPath.trim()
+                    } else {
+                        remoteLibraryPath.trimEnd('/') + "/bibliography.bib"
+                    }
+                    FileOutputStream(localFile).use { out ->
+                        if (!sharedLinkUrl.isNullOrBlank()) {
+                            DropboxHelper.downloadFileFromSharedLink(context, sharedLinkUrl, remotePath, out)
+                        } else {
+                            DropboxHelper.downloadFile(context, remotePath, out)
+                        }
+                    }
+                    Log.d("DatabaseHelper", "Downloaded remote bibliography to local cache: $remotePath")
+                } catch (e: Exception) {
+                    Log.w("DatabaseHelper", "Could not download remote bibliography before append: ${e.message}")
+                    // If download failed, ensure file exists so we can continue
+                    if (!localFile.exists()) localFile.createNewFile()
+                }
+            } else if (!localFile.exists()) {
+                localFile.createNewFile()
+            }
+
+            // Read existing content
+            val existing = try { localFile.readText() } catch (_: Exception) { "" }
+            // Build new content using pure function (so logic is testable without Android)
+            val newContent = appendBibtexText(existing, bib)
+
+            // Overwrite file with new content (keeps comments at end)
+            localFile.writeText(newContent)
+
+            // If we have a remote library path and an initialized Dropbox client, upload the updated file
+            if (!remoteLibraryPath.isNullOrBlank()) {
+                try {
+                    val remotePath = if (remoteLibraryPath.trim().endsWith(".bib", ignoreCase = true)) {
+                        remoteLibraryPath.trim()
+                    } else {
+                        remoteLibraryPath.trimEnd('/') + "/bibliography.bib"
+                    }
+
+                    val client = com.example.bibman.dropbox.DropboxHelper.getClient()
+                    if (client != null) {
+                        java.io.FileInputStream(localFile).use { fis ->
+                            com.example.bibman.dropbox.DropboxHelper.uploadFile(context, remotePath, fis)
+                        }
+                    } else {
+                        Log.w("DatabaseHelper", "Dropbox client not initialized; skipping upload for $remotePath")
+                    }
+                } catch (e: Exception) {
+                    Log.e("DatabaseHelper", "Failed to upload updated bib to Dropbox", e)
+                }
+            } else {
+                Log.d("DatabaseHelper", "No remoteLibraryPath provided; skipping Dropbox sync")
+            }
+        } catch (e: Exception) {
+            Log.e("DatabaseHelper", "Error appending bibtex", e)
+            throw e
+        }
+    }
+
+    /**
+     * Pure function: given existing .bib file content and a BibTeX snippet to insert,
+     * return the new file content with the inserted snippet placed before any trailing
+     * @Comment{...} blocks. This function has no Android dependencies and can be
+     * unit-tested on the JVM.
+     */
+    fun appendBibtexText(existingContent: String, bib: String): String {
+        val existing = existingContent
+        // Match the whole file and capture a leading body and trailing one-or-more @Comment{...} blocks
+        val anchored = Regex("(?s)^(.*?)(?:(@Comment\\{.*?\\}\\s*))+\\s*$")
+        val m = anchored.matchEntire(existing)
+        val (body, trailingComments) = if (m != null) {
+            val bodyText = m.groupValues[1]
+            val commentsText = existing.substring(bodyText.length).trimStart()
+            bodyText.trimEnd() to commentsText
+        } else {
+            existing.trimEnd() to ""
+        }
+
+        val toInsert = bib.trim()
+        return buildString {
+            if (body.isNotBlank()) {
+                append(body)
+                append("\n\n")
+            }
+            append(toInsert)
+            if (trailingComments.isNotBlank()) {
+                append("\n\n")
+                append(trailingComments.trim())
+                append("\n")
+            } else {
+                append("\n")
+            }
+        }
+    }
     private fun parseBibtex(bib: String): List<BibEntry> {
         val entries = mutableListOf<BibEntry>()
 

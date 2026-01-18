@@ -11,6 +11,8 @@ import com.dropbox.core.v2.files.ListFolderResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.OutputStream
+import java.io.InputStream
+import com.dropbox.core.v2.files.WriteMode
 import androidx.core.content.edit
 import com.example.bibman.BuildConfig
 
@@ -28,6 +30,30 @@ object DropboxHelper {
 
     fun getClient(): DbxClientV2? {
         return client
+    }
+
+    /**
+     * Uploads a local InputStream to the given Dropbox path, overwriting if exists.
+     * @param path full path in Dropbox (e.g. "/My Library/bibliography.bib")
+     */
+    suspend fun uploadFile(context: Context, path: String, inputStream: InputStream): FileMetadata? {
+        return withContext(Dispatchers.IO) {
+            try {
+                val uploader = client?.files()?.uploadBuilder(path)?.withMode(WriteMode.OVERWRITE)?.start()
+                if (uploader == null) {
+                    Log.e("DropboxHelper", "uploadFile: client not initialized or upload builder unavailable")
+                    return@withContext null
+                }
+                uploader.uploadAndFinish(inputStream)
+            } catch (e: Exception) {
+                Log.e("DropboxHelper", "uploadFile failed for $path", e)
+                if (e.message?.contains("invalid_grant", ignoreCase = true) == true) {
+                    Log.e("DropboxHelper", "Refresh token is invalid, clearing credential")
+                    clearCredential(context)
+                }
+                null
+            }
+        }
     }
 
     /**
