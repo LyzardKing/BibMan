@@ -1,0 +1,45 @@
+<svg
+  width="256"
+  height="256"
+  viewBox="0 0 256 256"
+  xmlns="http://www.w3.org/2000/svg"
+  fill="none">
+
+  <!-- Book -->
+  <rect
+    x="72"
+    y="56"
+    width="112"
+    height="144"
+    rx="6"
+    fill="#1F3D2B"/>
+
+  <!-- Spine -->
+  <rect
+    x="72"
+    y="56"
+    width="14"
+    height="144"
+    fill="#162B1E"/>
+
+  <!-- Citation brackets -->
+  <path
+    d="M98 88 H86 V168 H98"
+    stroke="#EDEDED"
+    stroke-width="6"
+    stroke-linecap="square"/>
+
+  <path
+    d="M158 88 H170 V168 H158"
+    stroke="#EDEDED"
+    stroke-width="6"
+    stroke-linecap="square"/>
+
+  <!-- Reference marker -->
+  <circle cx="128" cy="124" r="7" fill="#EDEDED"/>
+
+  <!-- Subtle page lines -->
+  <line x1="108" y1="148" x2="148" y2="148" stroke="#355F45" stroke-width="3"/>
+  <line x1="108" y1="162" x2="148" y2="162" stroke="#355F45" stroke-width="3"/>
+
+</svg>
