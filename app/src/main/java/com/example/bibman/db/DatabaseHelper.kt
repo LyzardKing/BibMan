@@ -1,5 +1,8 @@
 package com.example.bibman.db
 
+// This is a temporary implementation, to be replaced with jablib
+// https://github.com/JabRef/jabref/blob/main/jablib/build.gradle.kts
+
 import android.content.Context
 import android.util.Log
 import com.example.bibman.dropbox.DropboxHelper
@@ -8,7 +11,7 @@ import java.io.File
 import java.io.FileOutputStream
 
 data class BibEntry(
-    val id: Long,
+    val id: String,
     val title: String,
     val path: String = "",
     val fields: Map<String, String> = emptyMap()
@@ -27,7 +30,7 @@ object DatabaseHelper {
     suspend fun init(context: Context, path: String, sharedLinkUrl: String? = null, libraryId: String = "default") {
         val appContext = context.applicationContext
         val localFile = File(appContext.filesDir, "$FILE_PREFIX$libraryId.bib")
-        
+
         // If file exists, we're good for now (cache)
         if (localFile.exists()) return
 
@@ -196,6 +199,8 @@ object DatabaseHelper {
             }
         }
     }
+
+    // To be replaced with jablib
     private fun parseBibtex(bib: String): List<BibEntry> {
         val entries = mutableListOf<BibEntry>()
 
@@ -211,13 +216,13 @@ object DatabaseHelper {
 
             while (p < total && bib[p] != '{') p++
             if (p >= total) break
-            p++ 
+            p++
 
             val keyStart = p
             while (p < total && bib[p] != ',') p++
             if (p >= total) break
             val key = bib.substring(keyStart, p).trim()
-            p++ 
+            p++
 
             var depth = 1
             val bodyStart = p
@@ -243,7 +248,7 @@ object DatabaseHelper {
                 val name = body.substring(nameStart, i).trim().lowercase()
                 while (i < len && body[i] != '=') i++
                 if (i >= len) break
-                i++ 
+                i++
                 while (i < len && body[i].isWhitespace()) i++
                 if (i >= len) break
 
