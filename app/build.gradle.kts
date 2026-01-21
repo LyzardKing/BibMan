@@ -24,8 +24,8 @@ android {
         applicationId = "com.example.bibman"
         minSdk = 29
         targetSdk = 36
-        versionCode = 10002
-        versionName = "1.2.3"
+        versionCode = 1
+        versionName = "0.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // This makes the key available in your Manifest

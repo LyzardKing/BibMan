@@ -11,7 +11,7 @@ import java.io.File
 import java.io.FileOutputStream
 
 data class BibEntry(
-    val id: String,
+    val id: Long,
     val title: String,
     val path: String = "",
     val fields: Map<String, String> = emptyMap()
